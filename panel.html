@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Board</title>
+<style>
+/* === Design Tokens === */
+:root {
+  --bg: #0c1322;
+  --surface: #151d2e;
+  --surface-hover: #1a2540;
+  --border: #233050;
+  --text: #dbe7ff;
+  --text-dim: #8899bb;
+  --accent: #5ec8ff;
+  --danger: #ff5555;
+  --success: #4caf50;
+  --warning: #ff9800;
+  --radius: 8px;
+  --radius-sm: 4px;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Leelawadee UI', Tahoma, 'Noto Sans Thai', sans-serif;
+  --mono: "Cascadia Code", "JetBrains Mono", "Fira Code", monospace;
+
+  /* Type colors (7 types per spec) */
+  --type-fact: #4caf50;
+  --type-decision: #ff9800;
+  --type-feedback: #2196f3;
+  --type-context: #9e9e9e;
+  --type-preference: #ff5722;
+  --type-incident: #f44336;
+  --type-note: #607d8b;
+}
+
+/* === Reset & Base === */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === Layout === */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 16px;
+  gap: 12px;
+}
+
+/* === Header === */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.search-box {
+  flex: 1;
+  position: relative;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.search-box input:focus {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.search-box input::placeholder {
+  color: var(--text-dim);
+  opacity: 0.7;
+}
+
+.search-box::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  background: var(--text-dim);
+  opacity: 0.5;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+
+.kbd-hint {
+  font-size: 10px;
+  color: var(--text-dim);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 3px;
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-family: var(--mono);
+}
+
+/* === Filter Bar === */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.chip-group {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.chip.active {
+  background: var(--chip-color, var(--accent));
+  border-color: var(--chip-color, var(--accent));
+  color: #0c1322;
+  font-weight: 500;
+}
+
+.chip .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--chip-color, var(--text-dim));
+}
+
+.chip.active .dot {
+  background: #0c1322;
+}
+
+.chip .count {
+  font-size: 10px;
+  opacity: 0.8;
+  font-family: var(--mono);
+}
+
+.filter-selects {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.filter-select {
+  padding: 5px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.filter-select:focus {
+  border-color: var(--accent);
+}
+
+/* === Main Content === */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 6px;
+}
+
+.main::-webkit-scrollbar {
+  width: 6px;
+}
+
+.main::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.main::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.main::-webkit-scrollbar-thumb:hover {
+  background: var(--text-dim);
+}
+
+/* === Timeline Section Titles === */
+.section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  margin: 12px 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.section-title:first-child {
+  margin-top: 0;
+}
+
+.section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* === Memory Card === */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  transition: border-color 0.2s, background 0.2s;
+  position: relative;
+}
+
+.card:hover {
+  border-color: #2e3f66;
+  background: var(--surface-hover);
+}
+
+.card.pinned {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, var(--surface) 0%, rgba(94, 200, 255, 0.04) 100%);
+}
+
+.card.pinned::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  min-width: 0;
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: capitalize;
+  background: color-mix(in srgb, var(--badge-color) 15%, transparent);
+  color: var(--badge-color);
+}
+
+.type-badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--badge-color);
+}
+
+.type-badge.fact { --badge-color: var(--type-fact); }
+.type-badge.decision { --badge-color: var(--type-decision); }
+.type-badge.feedback { --badge-color: var(--type-feedback); }
+.type-badge.context { --badge-color: var(--type-context); }
+.type-badge.preference { --badge-color: var(--type-preference); }
+.type-badge.incident { --badge-color: var(--type-incident); }
+.type-badge.note { --badge-color: var(--type-note); }
+
+.time-ago {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.project-name {
+  color: var(--text-dim);
+  font-size: 11px;
+  padding: 1px 6px;
+  background: var(--bg);
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+
+.verified-badge {
+  color: var(--success);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pin-indicator {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  flex-shrink: 0;
+}
+
+.card:hover .card-actions {
+  opacity: 1;
+}
+
+.icon-btn {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s;
+}
+
+.icon-btn:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.icon-btn.danger:hover {
+  background: rgba(255, 85, 85, 0.12);
+  color: var(--danger);
+}
+
+.icon-btn.active {
+  color: var(--accent);
+}
+
+.card-content {
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+
+.card-content.collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-content mark {
+  background: rgba(94, 200, 255, 0.25);
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.expand-btn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 8px;
+  font-family: inherit;
+}
+
+.expand-btn:hover {
+  text-decoration: underline;
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.card-footer .agent {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.card-footer .source-link {
+  color: var(--text-dim);
+  text-decoration: none;
+  margin-left: auto;
+}
+
+.card-footer .source-link:hover {
+  color: var(--accent);
+}
+
+/* === Empty State === */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 24px;
+  text-align: center;
+}
+
+.empty-state-icon {
+  font-size: 56px;
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.empty-state-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.empty-state-desc {
+  font-size: 13px;
+  color: var(--text-dim);
+  max-width: 320px;
+  line-height: 1.6;
+}
+
+/* === Loading === */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+  color: var(--text-dim);
+  gap: 12px;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* === Footer Stats === */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 11px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.footer-stats {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.footer-stats .sep {
+  color: var(--border);
+  margin: 0 2px;
+}
+
+.footer-stats .stat {
+  white-space: nowrap;
+}
+
+.footer-stats .stat strong {
+  color: var(--text);
+  font-weight: 600;
+  font-family: var(--mono);
+}
+
+.footer-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transition: background 0.2s;
+}
+
+.status-dot.connected {
+  background: var(--success);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* === Floating Action Button === */
+.fab {
+  position: fixed;
+  bottom: 56px;
+  right: 24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  cursor: pointer;
+  font-size: 22px;
+  font-weight: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(94, 200, 255, 0.35);
+  transition: transform 0.2s, box-shadow 0.2s;
+  z-index: 100;
+}
+
+.fab:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 20px rgba(94, 200, 255, 0.5);
+}
+
+.fab:active {
+  transform: scale(0.95);
+}
+
+/* === Modal === */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0.2s;
+}
+
+.modal-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 90%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  transform: scale(0.95) translateY(10px);
+  transition: transform 0.2s;
+}
+
+.modal-overlay.active .modal {
+  transform: scale(1) translateY(0);
+}
+
+.modal h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  margin-bottom: 5px;
+}
+
+.form-group select,
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-group select:focus,
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: var(--accent);
+}
+
+.form-group textarea {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.form-group .hint {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+
+.form-row {
+  display: flex;
+  gap: 10px;
+}
+
+.form-row .form-group {
+  flex: 1;
+}
+
+.form-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.form-checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* === Buttons === */
+.btn {
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.btn-secondary {
+  background: var(--surface-hover);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--border);
+}
+
+/* === Toast === */
+.toast {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  box-shadow: var(--shadow);
+  z-index: 2000;
+  opacity: 0;
+  transition: transform 0.25s, opacity 0.25s;
+  pointer-events: none;
+}
+
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+.toast.success {
+  border-color: var(--success);
+}
+
+.toast.error {
+  border-color: var(--danger);
+}
+
+/* === Responsive === */
+@media (max-width: 600px) {
+  .app {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .header {
+    flex-wrap: wrap;
+  }
+
+  .header h1 {
+    width: 100%;
+  }
+
+  .search-box {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .card-actions {
+    opacity: 1;
+  }
+
+  .fab {
+    bottom: 52px;
+    right: 16px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* === Reduced Motion === */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>&#x1F9E0; Memory Board</h1>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search memories..." autocomplete="off">
+      <span class="kbd-hint" id="kbdHint">&#8984;K</span>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="chip-group" id="chipGroup">
+      <button class="chip active" data-type="all" style="--chip-color: var(--accent)">
+        All <span class="count" id="count-all">0</span>
+      </button>
+      <button class="chip" data-type="fact" style="--chip-color: var(--type-fact)">
+        <span class="dot"></span>Fact <span class="count" id="count-fact">0</span>
+      </button>
+      <button class="chip" data-type="decision" style="--chip-color: var(--type-decision)">
+        <span class="dot"></span>Decision <span class="count" id="count-decision">0</span>
+      </button>
+      <button class="chip" data-type="feedback" style="--chip-color: var(--type-feedback)">
+        <span class="dot"></span>Feedback <span class="count" id="count-feedback">0</span>
+      </button>
+      <button class="chip" data-type="context" style="--chip-color: var(--type-context)">
+        <span class="dot"></span>Context <span class="count" id="count-context">0</span>
+      </button>
+      <button class="chip" data-type="preference" style="--chip-color: var(--type-preference)">
+        <span class="dot"></span>Preference <span class="count" id="count-preference">0</span>
+      </button>
+      <button class="chip" data-type="incident" style="--chip-color: var(--type-incident)">
+        <span class="dot"></span>Incident <span class="count" id="count-incident">0</span>
+      </button>
+      <button class="chip" data-type="note" style="--chip-color: var(--type-note)">
+        <span class="dot"></span>Note <span class="count" id="count-note">0</span>
+      </button>
+    </div>
+    <div class="filter-selects">
+      <select class="filter-select" id="projectFilter" title="Filter by project">
+        <option value="">All Projects</option>
+      </select>
+      <select class="filter-select" id="sortSelect" title="Sort order">
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="pinned">Pinned first</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main" id="main">
+    <div class="loading"><div class="spinner"></div>Loading memories...</div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="footer-stats" id="footerStats">
+      <span class="stat"><strong>0</strong> memories</span>
+    </div>
+    <div class="footer-status">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Connecting...</span>
+    </div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openModal()" title="New memory (Cmd+N)" aria-label="Add memory">+</button>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">&#x1F4DD; New Memory</h2>
+    <form id="memoryForm">
+      <input type="hidden" id="editId">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="typeSelect">Type</label>
+          <select id="typeSelect" required>
+            <option value="note">Note</option>
+            <option value="fact">Fact</option>
+            <option value="decision">Decision</option>
+            <option value="feedback">Feedback</option>
+            <option value="context">Context</option>
+            <option value="preference">Preference</option>
+            <option value="incident">Incident</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="projectInput">Project</label>
+          <input type="text" id="projectInput" placeholder="e.g., bagidea-web" maxlength="50">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="contentInput">Content</label>
+        <textarea id="contentInput" placeholder="What should be remembered? (Markdown supported)" required maxlength="2000"></textarea>
+        <div class="hint"><span id="charCount">0</span>/2000 characters</div>
+      </div>
+      <div class="form-group">
+        <label for="tagsInput">Tags</label>
+        <input type="text" id="tagsInput" placeholder="architecture, database, v2">
+        <div class="hint">Comma-separated, max 10 tags</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sourceInput">Source</label>
+          <input type="text" id="sourceInput" placeholder="ADR-003, task-123..." maxlength="200">
+          <div class="hint">Related document or event</div>
+        </div>
+        <div class="form-group">
+          <label for="agentInput">Agent</label>
+          <input type="text" id="agentInput" placeholder="e.g., claude" maxlength="50">
+        </div>
+      </div>
+      <label class="form-checkbox">
+        <input type="checkbox" id="pinCheckbox">
+        Pin this memory
+      </label>
+      <label class="form-checkbox">
+        <input type="checkbox" id="verifiedCheckbox">
+        Mark as verified
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Save Memory</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // =========================================================================
+  // State
+  // =========================================================================
+  var state = {
+    memories: [],
+    selectedTypes: new Set(),  // empty = all
+    projectFilter: "",
+    sortOrder: "newest",
+    searchQuery: "",
+    expandedIds: new Set(),
+    lastUpdated: null,
+    pollTimer: null,
+    searchTimer: null,
+    isLoading: false
+  };
+
+  var TYPES = ["fact", "decision", "feedback", "context", "preference", "incident", "note"];
+  var TYPE_EMOJI = {
+    fact: "🟢", decision: "🟡", feedback: "🔵",
+    context: "⚪", preference: "🟠", incident: "🔴", note: "⚫"
+  };
+
+  var API_BASE = "/plugin/memory-board";
+
+  // =========================================================================
+  // Init
+  // =========================================================================
+  document.addEventListener("DOMContentLoaded", function () {
+    setupEvents();
+    loadMemories();
+    startPolling();
+  });
+
+  // =========================================================================
+  // API
+  // =========================================================================
+  async function loadMemories() {
+    try {
+      var res = await fetch(API_BASE + "/memories");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      var data = await res.json();
+      state.memories = data.entries || data || [];
+      state.lastUpdated = Date.now();
+      updateStatus(true);
+      render();
+    } catch (err) {
+      console.warn("[memory-board] load failed:", err.message);
+      updateStatus(false);
+      if (state.memories.length === 0) {
+        renderError("Cannot reach Memory Board service. Is the plugin running?");
+      }
+    } finally {
+      state.isLoading = false;
+    }
+  }
+
+  async function sendCmd(command, args) {
+    try {
+      var res = await fetch(API_BASE + "/cmd", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cmd: command, args: args })
+      });
+      return await res.json();
+    } catch (err) {
+      console.error("[memory-board] cmd " + command + " failed:", err);
+      return { ok: false, error: err.message };
+    }
+  }
+
+  function startPolling() {
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    state.pollTimer = setInterval(function () {
+      if (!document.hidden) loadMemories();
+    }, 5000);
+  }
+
+  // =========================================================================
+  // Events
+  // =========================================================================
+  function setupEvents() {
+    // Search (debounced)
+    var searchInput = document.getElementById("searchInput");
+    searchInput.addEventListener("input", function () {
+      clearTimeout(state.searchTimer);
+      state.searchTimer = setTimeout(function () {
+        state.searchQuery = searchInput.value.trim();
+        render();
+      }, 300);
+    });
+
+    // Type chips
+    document.getElementById("chipGroup").addEventListener("click", function (e) {
+      var chip = e.target.closest(".chip");
+      if (!chip) return;
+      var type = chip.dataset.type;
+      if (type === "all") {
+        state.selectedTypes.clear();
+      } else {
+        if (state.selectedTypes.has(type)) {
+          state.selectedTypes.delete(type);
+        } else {
+          state.selectedTypes.add(type);
+        }
+      }
+      updateChipStates();
+      render();
+    });
+
+    // Project filter
+    document.getElementById("projectFilter").addEventListener("change", function (e) {
+      state.projectFilter = e.target.value;
+      render();
+    });
+
+    // Sort
+    document.getElementById("sortSelect").addEventListener("change", function (e) {
+      state.sortOrder = e.target.value;
+      render();
+    });
+
+    // Form submit
+    document.getElementById("memoryForm").addEventListener("submit", handleSubmit);
+
+    // Modal overlay click
+    document.getElementById("modalOverlay").addEventListener("click", function (e) {
+      if (e.target === this) closeModal();
+    });
+
+    // Char counter
+    document.getElementById("contentInput").addEventListener("input", updateCharCount);
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeModal();
+
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key === "n") {
+        if (!document.getElementById("modalOverlay").classList.contains("active")) {
+          e.preventDefault();
+          openModal();
+        }
+      }
+    });
+
+    // Update kbd hint for non-mac
+    if (navigator.platform && !/Mac/.test(navigator.platform)) {
+      document.getElementById("kbdHint").textContent = "Ctrl+K";
+    }
+  }
+
+  function updateChipStates() {
+    var chips = document.querySelectorAll(".chip");
+    chips.forEach(function (chip) {
+      var type = chip.dataset.type;
+      if (type === "all") {
+        chip.classList.toggle("active", state.selectedTypes.size === 0);
+      } else {
+        chip.classList.toggle("active", state.selectedTypes.has(type));
+      }
+    });
+  }
+
+  function updateStatus(connected) {
+    var dot = document.getElementById("statusDot");
+    var text = document.getElementById("statusText");
+    if (connected) {
+      dot.classList.add("connected");
+      text.textContent = "Live";
+    } else {
+      dot.classList.remove("connected");
+      text.textContent = "Offline";
+    }
+  }
+
+  // =========================================================================
+  // Filtering & Sorting
+  // =========================================================================
+  function getFiltered() {
+    var list = state.memories.slice();
+
+    // Type filter
+    if (state.selectedTypes.size > 0) {
+      list = list.filter(function (m) { return state.selectedTypes.has(m.type); });
+    }
+
+    // Project filter
+    if (state.projectFilter) {
+      list = list.filter(function (m) { return (m.project || "") === state.projectFilter; });
+    }
+
+    // Search
+    if (state.searchQuery) {
+      var q = state.searchQuery.toLowerCase();
+      list = list.filter(function (m) {
+        return (m.content || "").toLowerCase().includes(q) ||
+               (m.tags || []).some(function (t) { return t.toLowerCase().includes(q); }) ||
+               (m.source || "").toLowerCase().includes(q) ||
+               (m.agent || "").toLowerCase().includes(q);
+      });
+    }
+
+    // Sort
+    var pinned = list.filter(function (m) { return m.pinned; });
+    var unpinned = list.filter(function (m) { return !m.pinned; });
+
+    var sortFn;
+    if (state.sortOrder === "oldest") {
+      sortFn = function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); };
+    } else if (state.sortOrder === "pinned") {
+      sortFn = function (a, b) {
+        if (a.pinned && !b.pinned) return -1;
+        if (!a.pinned && b.pinned) return 1;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      };
+    } else {
+      // newest
+      sortFn = function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); };
+    }
+
+    if (state.sortOrder === "pinned") {
+      list.sort(sortFn);
+    } else {
+      pinned.sort(sortFn);
+      unpinned.sort(sortFn);
+      list = pinned.concat(unpinned);
+    }
+
+    return list;
+  }
+
+  // =========================================================================
+  // Rendering
+  // =========================================================================
+  function render() {
+    var main = document.getElementById("main");
+
+    updateCounts();
+    updateProjectDropdown();
+    updateFooterStats();
+
+    if (state.memories.length === 0) {
+      main.innerHTML = renderEmptyState("no-memories");
+      return;
+    }
+
+    var filtered = getFiltered();
+    if (filtered.length === 0) {
+      main.innerHTML = renderEmptyState("no-results");
+      return;
+    }
+
+    var pinned = filtered.filter(function (m) { return m.pinned; });
+    var timeline = filtered.filter(function (m) { return !m.pinned; });
+
+    var html = "";
+
+    if (pinned.length > 0) {
+      html += '<div class="section-title">📌 Pinned (' + pinned.length + ')</div>';
+      html += pinned.map(renderCard).join("");
+    }
+
+    if (timeline.length > 0) {
+      html += '<div class="section-title">📋 Timeline (' + timeline.length + ')</div>';
+      html += timeline.map(renderCard).join("");
+    }
+
+    main.innerHTML = html;
+
+    // Bind card events (delegated)
+    main.onclick = handleMainClick;
+  }
+
+  function renderCard(memory) {
+    var isExpanded = state.expandedIds.has(memory.id);
+    var timeAgo = formatTimeAgo(memory.createdAt);
+    var rawContent = escapeHtml(memory.content || "");
+    var content = state.searchQuery ? highlightSearch(rawContent) : rawContent;
+    var needsTruncation = (memory.content || "").length > 180;
+
+    var tags = (memory.tags || []).map(function (t) {
+      return '<span class="tag">' + highlightSearch(escapeHtml(t)) + '</span>';
+    }).join("");
+
+    var badges = [];
+    if (memory.pinned) badges.push('<span class="pin-indicator" title="Pinned">📌</span>');
+    if (memory.verified) badges.push('<span class="verified-badge" title="Verified">✓ Verified</span>');
+
+    var projectBadge = memory.project
+      ? '<span class="project-name">' + escapeHtml(memory.project) + '</span>'
+      : '';
+
+    var footerParts = [];
+    if (memory.agent) footerParts.push('<span class="agent">' + escapeHtml(memory.agent) + '</span>');
+    if (memory.source) footerParts.push('<a href="#" class="source-link" data-action="source" title="' + escapeHtml(memory.source) + '">📎 ' + escapeHtml(truncate(memory.source, 24)) + '</a>');
+
+    return '<div class="card ' + (memory.pinned ? 'pinned' : '') + '" data-id="' + memory.id + '">' +
+      '<div class="card-header">' +
+        '<div class="card-meta">' +
+          '<span class="type-badge ' + (memory.type || 'note') + '"><span class="dot"></span>' + (TYPE_EMOJI[memory.type] || '') + ' ' + escapeHtml(memory.type || 'note') + '</span>' +
+          '<span class="time-ago">' + timeAgo + '</span>' +
+          projectBadge +
+          badges.join(' ') +
+        '</div>' +
+        '<div class="card-actions">' +
+          (needsTruncation ? '<button class="icon-btn" data-action="expand" title="' + (isExpanded ? 'Collapse' : 'Expand') + '">' + (isExpanded ? '▲' : '▼') + '</button>' : '') +
+          '<button class="icon-btn" data-action="pin" title="' + (memory.pinned ? 'Unpin' : 'Pin') + '">' + (memory.pinned ? '📌' : '📍') + '</button>' +
+          '<button class="icon-btn" data-action="copy" title="Copy">📋</button>' +
+          '<button class="icon-btn" data-action="edit" title="Edit">✏️</button>' +
+          '<button class="icon-btn danger" data-action="delete" title="Delete">🗑️</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card-content ' + (isExpanded || !needsTruncation ? '' : 'collapsed') + '">' + content + '</div>' +
+      (needsTruncation && !isExpanded ? '<button class="expand-btn" data-action="expand">Show more</button>' : '') +
+      (tags ? '<div class="card-tags">' + tags + '</div>' : '') +
+      (footerParts.length > 0 ? '<div class="card-footer">' + footerParts.join('') + '</div>' : '') +
+    '</div>';
+  }
+
+  function renderEmptyState(type) {
+    if (type === "no-memories") {
+      return '<div class="empty-state">' +
+        '<div class="empty-state-icon">🧠</div>' +
+        '<div class="empty-state-title">No memories yet</div>' +
+        '<div class="empty-state-desc">Start building your team\'s knowledge base. Click the + button or use the <code style="background:var(--surface);padding:2px 6px;border-radius:3px;">remember</code> command.</div>' +
+      '</div>';
+    }
+    return '<div class="empty-state">' +
+      '<div class="empty-state-icon">🔍</div>' +
+      '<div class="empty-state-title">No matches found</div>' +
+      '<div class="empty-state-desc">Try a different search term or adjust your filters.</div>' +
+    '</div>';
+  }
+
+  function renderError(message) {
+    document.getElementById("main").innerHTML =
+      '<div class="empty-state">' +
+        '<div class="empty-state-icon">⚠️</div>' +
+        '<div class="empty-state-title">Connection Error</div>' +
+        '<div class="empty-state-desc">' + escapeHtml(message) + '</div>' +
+      '</div>';
+  }
+
+  // =========================================================================
+  // Counts & Stats
+  // =========================================================================
+  function updateCounts() {
+    var allCount = state.memories.length;
+    document.getElementById("count-all").textContent = allCount;
+
+    TYPES.forEach(function (type) {
+      var count = state.memories.filter(function (m) { return m.type === type; }).length;
+      var el = document.getElementById("count-" + type);
+      if (el) el.textContent = count;
+    });
+  }
+
+  function updateProjectDropdown() {
+    var dropdown = document.getElementById("projectFilter");
+    var currentValue = dropdown.value;
+    var projects = new Set();
+    state.memories.forEach(function (m) {
+      if (m.project) projects.add(m.project);
+    });
+
+    // Rebuild only if projects changed
+    var projectList = Array.from(projects).sort();
+    var options = ['<option value="">All Projects</option>'];
+    projectList.forEach(function (p) {
+      options.push('<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>');
+    });
+    dropdown.innerHTML = options.join("");
+    dropdown.value = currentValue;
+  }
+
+  function updateFooterStats() {
+    var total = state.memories.length;
+    var typeCounts = {};
+    TYPES.forEach(function (t) { typeCounts[t] = 0; });
+    state.memories.forEach(function (m) {
+      if (typeCounts[m.type] !== undefined) typeCounts[m.type]++;
+    });
+
+    var parts = ['<span class="stat">📊 <strong>' + total + '</strong> memories</span>'];
+
+    TYPES.forEach(function (t) {
+      if (typeCounts[t] > 0) {
+        parts.push('<span class="sep">&middot;</span>');
+        parts.push('<span class="stat">' + TYPE_EMOJI[t] + ' <strong>' + typeCounts[t] + '</strong> ' + t + (typeCounts[t] !== 1 ? 's' : '') + '</span>');
+      }
+    });
+
+    if (state.lastUpdated) {
+      parts.push('<span class="sep">&middot;</span>');
+      parts.push('<span class="stat">updated ' + formatTimeAgo(state.lastUpdated) + '</span>');
+    }
+
+    document.getElementById("footerStats").innerHTML = parts.join("");
+  }
+
+  // =========================================================================
+  // Card Actions (delegated)
+  // =========================================================================
+  function handleMainClick(e) {
+    var btn = e.target.closest("[data-action]");
+    var card = e.target.closest(".card");
+    if (!btn || !card) return;
+
+    var id = card.dataset.id;
+    var action = btn.dataset.action;
+    var memory = state.memories.find(function (m) { return m.id === id; });
+    if (!memory) return;
+
+    switch (action) {
+      case "expand":
+        if (state.expandedIds.has(id)) {
+          state.expandedIds.delete(id);
+        } else {
+          state.expandedIds.add(id);
+        }
+        render();
+        break;
+      case "pin":
+        togglePin(memory);
+        break;
+      case "copy":
+        copyMemory(memory);
+        break;
+      case "edit":
+        openModal(memory);
+        break;
+      case "delete":
+        deleteMemory(memory);
+        break;
+    }
+  }
+
+  async function togglePin(memory) {
+    var result = await sendCmd("update", { id: memory.id, pinned: !memory.pinned });
+    if (result.ok) {
+      showToast(memory.pinned ? "Unpinned" : "Pinned", "success");
+      loadMemories();
+    } else {
+      showToast("Failed to update pin", "error");
+    }
+  }
+
+  function copyMemory(memory) {
+    var text = memory.content || "";
+    if (memory.tags && memory.tags.length > 0) {
+      text += "\n\nTags: " + memory.tags.join(", ");
+    }
+    if (memory.source) {
+      text += "\nSource: " + memory.source;
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast("Copied to clipboard", "success");
+      }).catch(function () {
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    var textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      document.execCommand("copy");
+      showToast("Copied to clipboard", "success");
+    } catch (e) {
+      showToast("Failed to copy", "error");
+    }
+    document.body.removeChild(textarea);
+  }
+
+  async function deleteMemory(memory) {
+    if (!confirm("Delete this memory? This cannot be undone.")) return;
+    var result = await sendCmd("forget", { id: memory.id });
+    if (result.ok) {
+      showToast("Memory deleted", "success");
+      loadMemories();
+    } else {
+      showToast("Error: " + (result.error || "Unknown"), "error");
+    }
+  }
+
+  // =========================================================================
+  // Modal
+  // =========================================================================
+  window.openModal = function (memory) {
+    var overlay = document.getElementById("modalOverlay");
+    var form = document.getElementById("memoryForm");
+    var title = document.getElementById("modalTitle");
+
+    form.reset();
+    document.getElementById("editId").value = "";
+    document.getElementById("pinCheckbox").checked = false;
+    document.getElementById("verifiedCheckbox").checked = false;
+
+    if (memory) {
+      title.innerHTML = "✏️ Edit Memory";
+      document.getElementById("editId").value = memory.id;
+      document.getElementById("typeSelect").value = memory.type || "note";
+      document.getElementById("contentInput").value = memory.content || "";
+      document.getElementById("tagsInput").value = (memory.tags || []).join(", ");
+      document.getElementById("sourceInput").value = memory.source || "";
+      document.getElementById("projectInput").value = memory.project || "";
+      document.getElementById("agentInput").value = memory.agent || "";
+      document.getElementById("pinCheckbox").checked = !!memory.pinned;
+      document.getElementById("verifiedCheckbox").checked = !!memory.verified;
+    } else {
+      title.innerHTML = "📝 New Memory";
+    }
+
+    updateCharCount();
+    overlay.classList.add("active");
+    setTimeout(function () {
+      document.getElementById("contentInput").focus();
+    }, 100);
+  };
+
+  window.closeModal = function () {
+    document.getElementById("modalOverlay").classList.remove("active");
+  };
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    var editId = document.getElementById("editId").value;
+    var type = document.getElementById("typeSelect").value;
+    var content = document.getElementById("contentInput").value.trim();
+    var tagsRaw = document.getElementById("tagsInput").value;
+    var source = document.getElementById("sourceInput").value.trim();
+    var project = document.getElementById("projectInput").value.trim();
+    var agent = document.getElementById("agentInput").value.trim();
+    var pinned = document.getElementById("pinCheckbox").checked;
+    var verified = document.getElementById("verifiedCheckbox").checked;
+
+    if (!content) {
+      showToast("Content is required", "error");
+      return;
+    }
+
+    var tags = tagsRaw.split(",").map(function (t) { return t.trim(); }).filter(function (t) { return t.length > 0; }).slice(0, 10);
+
+    var btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    var args = { type: type, content: content, tags: tags, source: source || undefined, project: project || undefined, agent: agent || undefined, pinned: pinned, verified: verified };
+
+    var result;
+    if (editId) {
+      args.id = editId;
+      result = await sendCmd("update", args);
+    } else {
+      result = await sendCmd("remember", args);
+    }
+
+    btn.disabled = false;
+    btn.textContent = "Save Memory";
+
+    if (result.ok) {
+      closeModal();
+      showToast(editId ? "Memory updated" : "Memory saved", "success");
+      loadMemories();
+    } else {
+      showToast("Error: " + (result.error || "Unknown"), "error");
+    }
+  }
+
+  // =========================================================================
+  // Helpers
+  // =========================================================================
+  function escapeHtml(str) {
+    if (!str) return "";
+    var div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function highlightSearch(text) {
+    if (!state.searchQuery) return text;
+    try {
+      var escaped = state.searchQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      var regex = new RegExp("(" + escaped + ")", "gi");
+      return text.replace(regex, '<mark>$1</mark>');
+    } catch (e) {
+      return text;
+    }
+  }
+
+  function truncate(str, len) {
+    if (!str) return "";
+    return str.length > len ? str.slice(0, len) + "…" : str;
+  }
+
+  function formatTimeAgo(timestamp) {
+    if (!timestamp) return "";
+    var ts = typeof timestamp === "number" ? timestamp : new Date(timestamp).getTime();
+    var seconds = Math.floor((Date.now() - ts) / 1000);
+
+    if (seconds < 0) seconds = 0;
+    if (seconds < 60) return "just now";
+    if (seconds < 3600) return Math.floor(seconds / 60) + "m ago";
+    if (seconds < 86400) return Math.floor(seconds / 3600) + "h ago";
+    if (seconds < 604800) return Math.floor(seconds / 86400) + "d ago";
+    if (seconds < 2592000) return Math.floor(seconds / 604800) + "w ago";
+    return new Date(ts).toLocaleDateString();
+  }
+
+  function updateCharCount() {
+    var count = document.getElementById("contentInput").value.length;
+    document.getElementById("charCount").textContent = count;
+  }
+
+  // =========================================================================
+  // Toast
+  // =========================================================================
+  var toastTimer = null;
+  function showToast(message, type) {
+    var toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.className = "toast " + (type || "");
+    // force reflow
+    void toast.offsetWidth;
+    toast.classList.add("show");
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toast.classList.remove("show");
+    }, 2500);
+  }
+  window.showToast = showToast;
+
+})();
+</script>
+</body>
+</html>

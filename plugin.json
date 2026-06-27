@@ -1,0 +1,15 @@
+{
+  "id": "memory-board",
+  "name": "🧠 Memory Board",
+  "version": "1.0.0",
+  "description": "Shared knowledge base — agents remember, recall, search, and forget together.",
+  "panel": "panel.html",
+  "window": { "w": 820, "h": 680, "resizable": true },
+  "commands": [
+    { "name": "remember", "args": "{type, content, tags?, project?, source?}", "desc": "Save a memory to the shared board" },
+    { "name": "recall", "args": "[type|project|tag|limit]", "desc": "Recall recent memories with optional filters" },
+    { "name": "search", "args": "<query> [type|project|limit]", "desc": "Full-text search across memories" },
+    { "name": "forget", "args": "<id>", "desc": "Soft-delete a memory (Director only)" },
+    { "name": "stats", "args": "[project]", "desc": "Show memory statistics" }
+  ]
+}
